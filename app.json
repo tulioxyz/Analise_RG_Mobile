@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "Análise de RG",
+    "slug": "analise-rg-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "pt-BR",
+        "NSCameraUsageDescription": "Precisamos da câmera para fotografar o RG e classificá-lo.",
+        "NSPhotoLibraryUsageDescription": "Precisamos acessar suas fotos para selecionar a imagem do RG."
+      }
+    },
+    "android": {
+      "package": "com.analiserg.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permita o acesso às fotos para enviar imagens do RG para análise.",
+          "cameraPermission": "Permita o uso da câmera para fotografar o documento RG."
+        }
+      ]
+    ],
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "fcc46d8f-873a-465b-99e1-d0467fce692d"
+      }
+    }
+  }
+}
