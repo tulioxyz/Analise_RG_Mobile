@@ -5,7 +5,7 @@ import {
   SaudeResponse,
 } from '../types/api';
 
-export const PRODUCAO_URL = 'https://analise-rg.onrender.com';
+export const PRODUCAO_URL = 'https://analise-rg-1.onrender.com';
 export const DEFAULT_LOCAL_URL = 'http://192.168.15.8:8000';
 export const CLASSIFICATION_TIMEOUT_MS = 75_000;
 export const HEALTH_TIMEOUT_MS = 35_000;
