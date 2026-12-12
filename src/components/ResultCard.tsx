@@ -127,7 +127,6 @@ export function ResultCard({ resultado }: ResultCardProps) {
 
   return (
     <>
-      {/* Card enxuto na tela principal */}
       <View
         style={[
           styles.heroCard,
@@ -167,7 +166,6 @@ export function ResultCard({ resultado }: ResultCardProps) {
         </Text>
       </View>
 
-      {/* Pop-up com todas as informações do JSON */}
       <Modal
         visible={modalVisible}
         transparent
@@ -197,7 +195,6 @@ export function ResultCard({ resultado }: ResultCardProps) {
               showsVerticalScrollIndicator={true}
               nestedScrollEnabled={true}
             >
-              {/* Resumo do bloco resultado */}
               <View style={styles.summaryCard}>
                 <View style={styles.summaryRow}>
                   <Text style={styles.summaryKey}>Classe indicada</Text>

@@ -11,10 +11,6 @@ export interface ImagemPreparada {
 const MAX_DIMENSION = 1440;
 const JPEG_QUALITY = 0.8;
 
-/**
- * Redimensiona a imagem para no máximo 1440px no maior lado e comprime em JPEG (0.8),
- * conforme recomendação da API para upload rápido e boa leitura de OCR.
- */
 export async function prepararImagemParaUpload(
   uri: string,
   width?: number,

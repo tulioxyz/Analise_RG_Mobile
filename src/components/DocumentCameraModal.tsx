@@ -55,7 +55,6 @@ export function DocumentCameraModal({
         return;
       }
 
-      // Garante que a rotação EXIF já esteja aplicada antes de calcular o recorte
       const normalized = await ImageManipulator.manipulateAsync(
         photo.uri,
         [],
@@ -75,7 +74,6 @@ export function DocumentCameraModal({
         const frameX = frameBox.x;
         const frameY = middleRowY + frameBox.y;
 
-        // CameraView usa modo cover; calcula escala e deslocamento reais
         const scale = Math.max(
           cameraSize.width / normalized.width,
           cameraSize.height / normalized.height
@@ -193,7 +191,6 @@ export function DocumentCameraModal({
               enableTorch={torch}
             />
 
-            {/* Máscara escura ao redor da moldura */}
             <View style={styles.overlayRoot} pointerEvents="box-none">
               <View style={styles.maskTop}>
                 <SafeAreaView style={styles.topBar} edges={['top']}>

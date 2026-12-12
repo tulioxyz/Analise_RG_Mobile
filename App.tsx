@@ -97,7 +97,6 @@ function MainScreen() {
     }
   }, [baseUrl]);
 
-  // Acorda o servidor Render em segundo plano ao abrir o app ou trocar de servidor
   useEffect(() => {
     checarSaude();
   }, [checarSaude]);
@@ -267,7 +266,6 @@ function MainScreen() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Cabeçalho */}
           <View style={styles.header}>
             <View style={styles.headerTextBlock}>
               <Text style={styles.title}>Análise de RG</Text>
@@ -284,7 +282,6 @@ function MainScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Status do servidor */}
           <View style={styles.statusBar}>
             <TouchableOpacity
               style={styles.statusLeft}
@@ -320,7 +317,6 @@ function MainScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Seleção da fonte (Arquivo vs Mesclar vs URL) */}
           <View style={styles.card}>
             <View style={styles.tabRow}>
               <TouchableOpacity
@@ -620,7 +616,6 @@ function MainScreen() {
             )}
           </View>
 
-          {/* Modo de classificação */}
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>Modo de Análise</Text>
             <View style={styles.modeRow}>
@@ -655,7 +650,6 @@ function MainScreen() {
             </View>
           </View>
 
-          {/* Botão principal */}
           <TouchableOpacity
             style={[
               styles.analyzeButton,
@@ -686,7 +680,6 @@ function MainScreen() {
             </Text>
           )}
 
-          {/* Erro */}
           {erro && (
             <View style={styles.errorBox}>
               <Ionicons name="warning-outline" size={20} color="#B91C1C" />
@@ -694,7 +687,6 @@ function MainScreen() {
             </View>
           )}
 
-          {/* Resultado */}
           {resultado && <ResultCard resultado={resultado} />}
         </ScrollView>
       </KeyboardAvoidingView>

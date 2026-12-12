@@ -53,7 +53,6 @@ async function parseErrorResponse(response: Response): Promise<ApiError> {
       detail = body.detail[0].msg;
     }
   } catch {
-    // Ignora falha ao ler JSON de erro
   }
   return new ApiError(mapHttpError(response.status, detail), response.status);
 }
@@ -86,9 +85,6 @@ async function fetchWithTimeout(
   }
 }
 
-/**
- * Chama GET /saude para acordar o servidor no Render ou validar conexão local.
- */
 export async function verificarSaude(baseUrl: string): Promise<SaudeResponse> {
   const url = `${normalizeBaseUrl(baseUrl)}/saude`;
   const response = await fetchWithTimeout(url, { method: 'GET' }, HEALTH_TIMEOUT_MS);
@@ -116,7 +112,6 @@ function uploadMultipartNative(
       try {
         body = JSON.parse(xhr.responseText);
       } catch {
-        // Ignora falha ao ler JSON
       }
 
       if (xhr.status >= 200 && xhr.status < 300 && body) {
@@ -156,9 +151,6 @@ function uploadMultipartNative(
   });
 }
 
-/**
- * Classifica uma imagem local via POST /classificarArquivo (multipart/form-data).
- */
 export async function classificarArquivo(
   baseUrl: string,
   arquivo: { uri: string; fileName: string; mimeType: string },
@@ -199,9 +191,6 @@ export async function classificarArquivo(
   return uploadMultipartNative(url, formData, CLASSIFICATION_TIMEOUT_MS);
 }
 
-/**
- * Classifica uma imagem via POST /classificar (JSON com URL HTTPS pública).
- */
 export async function classificarPorUrl(
   baseUrl: string,
   imageUrl: string,
