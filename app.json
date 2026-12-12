@@ -17,10 +17,8 @@
     "android": {
       "package": "com.analiserg.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#0F766E",
+        "foregroundImage": "./assets/icon.png"
       },
       "permissions": [
         "android.permission.CAMERA",
@@ -30,6 +28,12 @@
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Permita o uso da câmera para enquadrar e fotografar o documento RG."
+        }
+      ],
       [
         "expo-image-picker",
         {

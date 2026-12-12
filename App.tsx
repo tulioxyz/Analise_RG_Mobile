@@ -18,6 +18,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { ResultCard } from './src/components/ResultCard';
+import { DocumentCameraModal } from './src/components/DocumentCameraModal';
+import {
+  FotoSelecionada,
+  MergeDocumentSection,
+} from './src/components/MergeDocumentSection';
 import {
   AmbienteServidor,
   ServerSettingsModal,
@@ -38,7 +43,7 @@ import {
 import { ImagemPreparada, prepararImagemParaUpload } from './src/utils/image';
 
 type StatusServidor = 'verificando' | 'online' | 'offline';
-type FonteEntrada = 'arquivo' | 'url';
+type FonteEntrada = 'arquivo' | 'mesclar' | 'url';
 
 const MODOS: { value: ModoClassificacao; label: string; hint: string }[] = [
   { value: 'ambos', label: 'Ambos', hint: 'Imagem + Texto' },
@@ -58,6 +63,14 @@ function MainScreen() {
   const [modo, setModo] = useState<ModoClassificacao>('ambos');
 
   const [imagem, setImagem] = useState<ImagemPreparada | null>(null);
+  const [frente, setFrente] = useState<FotoSelecionada | null>(null);
+  const [verso, setVerso] = useState<FotoSelecionada | null>(null);
+  const [imagemMesclada, setImagemMesclada] = useState<ImagemPreparada | null>(
+    null
+  );
+  const [cameraModalLado, setCameraModalLado] = useState<
+    'frente' | 'verso' | null
+  >(null);
   const [imageUrl, setImageUrl] = useState<string>('');
 
   const [carregandoImagem, setCarregandoImagem] = useState(false);
@@ -107,37 +120,36 @@ function MainScreen() {
     }
   };
 
-  const abrirCamera = async () => {
+  const capturarImagem = async (
+    origem: 'camera' | 'galeria'
+  ): Promise<ImagePicker.ImagePickerAsset | null> => {
     setErro(null);
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert(
-        'Permissão necessária',
-        'Autorize o acesso à câmera nas configurações do aparelho para fotografar o RG.'
-      );
-      return;
+    if (origem === 'camera') {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert(
+          'Permissão necessária',
+          'Autorize o acesso à câmera nas configurações do aparelho para fotografar o RG.'
+        );
+        return null;
+      }
+
+      const res = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        quality: 0.9,
+        allowsEditing: false,
+      });
+
+      return !res.canceled && res.assets[0] ? res.assets[0] : null;
     }
 
-    const res = await ImagePicker.launchCameraAsync({
-      mediaTypes: ['images'],
-      quality: 0.9,
-      allowsEditing: false,
-    });
-
-    if (!res.canceled && res.assets[0]) {
-      await processarAsset(res.assets[0]);
-    }
-  };
-
-  const abrirGaleria = async () => {
-    setErro(null);
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
       Alert.alert(
         'Permissão necessária',
         'Autorize o acesso à galeria para escolher uma foto do RG.'
       );
-      return;
+      return null;
     }
 
     const res = await ImagePicker.launchImageLibraryAsync({
@@ -146,9 +158,51 @@ function MainScreen() {
       allowsEditing: false,
     });
 
-    if (!res.canceled && res.assets[0]) {
-      await processarAsset(res.assets[0]);
+    return !res.canceled && res.assets[0] ? res.assets[0] : null;
+  };
+
+  const abrirCamera = async () => {
+    const asset = await capturarImagem('camera');
+    if (asset) {
+      await processarAsset(asset);
     }
+  };
+
+  const abrirGaleria = async () => {
+    const asset = await capturarImagem('galeria');
+    if (asset) {
+      await processarAsset(asset);
+    }
+  };
+
+  const aplicarFotoLado = (lado: 'frente' | 'verso', foto: FotoSelecionada) => {
+    setErro(null);
+    setResultado(null);
+    setImagemMesclada(null);
+    if (lado === 'frente') {
+      setFrente(foto);
+    } else {
+      setVerso(foto);
+    }
+  };
+
+  const selecionarLadoMesclagem = async (
+    origem: 'camera' | 'galeria',
+    lado: 'frente' | 'verso'
+  ) => {
+    if (origem === 'camera' && Platform.OS !== 'web') {
+      setErro(null);
+      setCameraModalLado(lado);
+      return;
+    }
+    const asset = await capturarImagem(origem);
+    if (!asset) return;
+
+    aplicarFotoLado(lado, {
+      uri: asset.uri,
+      width: asset.width,
+      height: asset.height,
+    });
   };
 
   const analisarDocumento = async () => {
@@ -157,6 +211,11 @@ function MainScreen() {
 
     if (fonte === 'arquivo' && !imagem) {
       setErro('Tire uma foto ou escolha uma imagem da galeria antes de analisar.');
+      return;
+    }
+
+    if (fonte === 'mesclar' && !imagemMesclada) {
+      setErro('Mescle as fotos de frente e verso antes de classificar.');
       return;
     }
 
@@ -170,7 +229,9 @@ function MainScreen() {
       const res =
         fonte === 'arquivo' && imagem
           ? await classificarArquivo(baseUrl, imagem, modo)
-          : await classificarPorUrl(baseUrl, imageUrl, modo);
+          : fonte === 'mesclar' && imagemMesclada
+            ? await classificarArquivo(baseUrl, imagemMesclada, modo)
+            : await classificarPorUrl(baseUrl, imageUrl, modo);
 
       setResultado(res);
       setMostrarMapaCalor(true);
@@ -189,7 +250,11 @@ function MainScreen() {
   const podeAnalisar =
     !analisando &&
     !carregandoImagem &&
-    (fonte === 'arquivo' ? Boolean(imagem) : imageUrl.trim().length > 0);
+    (fonte === 'arquivo'
+      ? Boolean(imagem)
+      : fonte === 'mesclar'
+        ? Boolean(imagemMesclada)
+        : imageUrl.trim().length > 0);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
@@ -255,7 +320,7 @@ function MainScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Seleção da fonte (Arquivo vs URL) */}
+          {/* Seleção da fonte (Arquivo vs Mesclar vs URL) */}
           <View style={styles.card}>
             <View style={styles.tabRow}>
               <TouchableOpacity
@@ -263,11 +328,12 @@ function MainScreen() {
                 onPress={() => {
                   setFonte('arquivo');
                   setErro(null);
+                  setResultado(null);
                 }}
               >
                 <Ionicons
                   name="camera-outline"
-                  size={17}
+                  size={16}
                   color={fonte === 'arquivo' ? '#0F766E' : '#64748B'}
                 />
                 <Text
@@ -276,7 +342,35 @@ function MainScreen() {
                     fonte === 'arquivo' && styles.tabTextActive,
                   ]}
                 >
-                  Câmera / Galeria
+                  Foto
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.tab,
+                  styles.tabMerge,
+                  fonte === 'mesclar' && styles.tabActive,
+                ]}
+                onPress={() => {
+                  setFonte('mesclar');
+                  setErro(null);
+                  setResultado(null);
+                }}
+              >
+                <Ionicons
+                  name="layers-outline"
+                  size={15}
+                  color={fonte === 'mesclar' ? '#0F766E' : '#64748B'}
+                />
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.tabText,
+                    fonte === 'mesclar' && styles.tabTextActive,
+                  ]}
+                >
+                  Frente + Verso
                 </Text>
               </TouchableOpacity>
 
@@ -285,11 +379,12 @@ function MainScreen() {
                 onPress={() => {
                   setFonte('url');
                   setErro(null);
+                  setResultado(null);
                 }}
               >
                 <Ionicons
                   name="link-outline"
-                  size={17}
+                  size={16}
                   color={fonte === 'url' ? '#0F766E' : '#64748B'}
                 />
                 <Text
@@ -298,7 +393,7 @@ function MainScreen() {
                     fonte === 'url' && styles.tabTextActive,
                   ]}
                 >
-                  URL HTTPS
+                  URL
                 </Text>
               </TouchableOpacity>
             </View>
@@ -417,7 +512,8 @@ function MainScreen() {
                       color="#94A3B8"
                     />
                     <Text style={styles.placeholderText}>
-                      Fotografe a frente do RG em local bem iluminado
+                      Fotografe o RG todo (frente e verso juntos) em local bem
+                      iluminado
                     </Text>
                   </View>
                 )}
@@ -451,6 +547,43 @@ function MainScreen() {
                   </TouchableOpacity>
                 </View>
               </View>
+            ) : fonte === 'mesclar' ? (
+              <MergeDocumentSection
+                frente={frente}
+                verso={verso}
+                mergedImage={imagemMesclada}
+                mapaCalorUri={mapaCalorUri}
+                mostrarMapaCalor={mostrarMapaCalor}
+                onToggleMapaCalor={setMostrarMapaCalor}
+                showMissingHeatmapHint={Boolean(
+                  resultado &&
+                    (resultado.modo === 'ambos' ||
+                      resultado.modo === 'imagem') &&
+                    !mapaCalorUri
+                )}
+                disabled={analisando}
+                onPickCamera={(lado) => selecionarLadoMesclagem('camera', lado)}
+                onPickGallery={(lado) =>
+                  selecionarLadoMesclagem('galeria', lado)
+                }
+                onClearSide={(lado) => {
+                  setResultado(null);
+                  setErro(null);
+                  if (lado === 'frente') setFrente(null);
+                  else setVerso(null);
+                }}
+                onMerged={(prep) => {
+                  setErro(null);
+                  setResultado(null);
+                  setImagemMesclada(prep);
+                }}
+                onClearMerged={() => {
+                  setImagemMesclada(null);
+                  setResultado(null);
+                  setErro(null);
+                }}
+                onError={(msg) => setErro(msg)}
+              />
             ) : (
               <View style={styles.sourceBody}>
                 <Text style={styles.inputLabel}>
@@ -576,6 +709,17 @@ function MainScreen() {
           setLocalUrl(novaLocalUrl);
         }}
       />
+
+      <DocumentCameraModal
+        visible={cameraModalLado !== null}
+        lado={cameraModalLado ?? 'frente'}
+        onClose={() => setCameraModalLado(null)}
+        onCapture={(foto) => {
+          if (cameraModalLado) {
+            aplicarFotoLado(cameraModalLado, foto);
+          }
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -683,13 +827,17 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   tab: {
-    flex: 1,
+    flex: 0.9,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 5,
     paddingVertical: 9,
+    paddingHorizontal: 6,
     borderRadius: 8,
+  },
+  tabMerge: {
+    flex: 1.45,
   },
   tabActive: {
     backgroundColor: '#FFFFFF',

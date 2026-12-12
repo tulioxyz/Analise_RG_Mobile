@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -108,6 +108,16 @@ function ModelBreakdown({
 
 export function ResultCard({ resultado }: ResultCardProps) {
   const [modalVisible, setModalVisible] = useState(false);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+
+  useEffect(() => {
+    if (modalVisible) {
+      const timer = setTimeout(() => {
+        scrollRef.current?.scrollTo({ y: 0, animated: false });
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+  }, [modalVisible]);
 
   const classeIndicada = getClasseIndicada(resultado);
   const concordam = getConcordam(resultado);
@@ -181,6 +191,7 @@ export function ResultCard({ resultado }: ResultCardProps) {
             </View>
 
             <ScrollView
+              ref={scrollRef}
               style={styles.modalScroll}
               contentContainerStyle={styles.modalScrollContent}
               showsVerticalScrollIndicator={true}
@@ -236,7 +247,7 @@ export function ResultCard({ resultado }: ResultCardProps) {
 
               <View style={styles.jsonBox}>
                 <Text style={styles.jsonTitle}>JSON completo da API</Text>
-                <Text style={styles.jsonText} selectable>
+                <Text style={styles.jsonText}>
                   {JSON.stringify(
                     resultado,
                     (key, value) => {
@@ -355,15 +366,19 @@ const styles = StyleSheet.create({
   summaryRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 12,
   },
   summaryKey: {
     fontSize: 13,
     color: '#64748B',
     fontWeight: '500',
+    flexShrink: 0,
   },
   summaryValue: {
+    flex: 1,
+    flexShrink: 1,
+    textAlign: 'right',
     fontSize: 13,
     color: '#0F172A',
     fontWeight: '700',
